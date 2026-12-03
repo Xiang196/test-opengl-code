@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (headless)
+    runs-on: ubuntu-latest
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            libgl1-mesa-dev \
+            libgl1-mesa-dri \
+            libx11-dev \
+            libegl1 \
+            libegl-mesa0
+
+      - name: Check that sources are ASCII-only
+        run: make check-ascii
+
+      - name: Build (debug)
+        run: make -j"$(nproc)"
+
+      - name: Run tests (headless)
+        run: make test
+
+      - name: Build (release)
+        run: make CONFIG=release -j"$(nproc)"
+
+      - name: Render example screenshots
+        run: make screenshots
