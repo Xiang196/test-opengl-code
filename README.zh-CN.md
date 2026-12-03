@@ -23,7 +23,7 @@
 ```bash
 make          # 构建示例和测试
 make test     # 无窗口运行全部测试
-make run      # 打开 rotating triangle 窗口
+make run      # 构建并运行最近修改的示例
 make screenshots
 ```
 
@@ -36,6 +36,7 @@ make screenshots
 - 测试框架极简但够用：无外部依赖、自动注册、按用例重置 GL 状态、捕获遗留的
   GL error。
 - 示例支持 `--headless --frames N --screenshot out.png`，方便自动化。
+- `make run` 会自动构建并运行最近修改的示例。
 - 编辑着色器文件后自动重新编译；编译失败时保留旧 program 并打印错误。
 - 提供 `CONFIG=asan` 的 ASan/UBSan 构建。
 - 项目源码只使用 ASCII 字符，可用 `make check-ascii` 检查。
@@ -62,9 +63,13 @@ EGL 只在**运行时**通过 `dlopen("libEGL.so.1")` 加载，通常随 Mesa �
 ```bash
 make                  # 构建到 build/debug
 make test             # 12 个测试，不需要 DISPLAY
-make run              # 窗口运行 triangle
-make run EXAMPLE=plasma
+make run              # 构建并运行最近修改的示例
+make run EXAMPLE=plasma   # 固定运行某个示例
 ```
+
+`make run` 会根据 `examples/*.cpp` 的文件修改时间（mtime）自动选择最新的
+示例，因此编辑完 `examples/foo.cpp` 后直接 `make run` 即可。要固定运行某个
+示例，用 `EXAMPLE=<name>`。
 
 无头渲染截图（不需要窗口系统）：
 
@@ -222,7 +227,8 @@ PNG 应该会内联显示。Markdown 文件里的 `![alt](path)` 图片由 markd
 ```bash
 cp examples/triangle.cpp examples/my_demo.cpp   # 然后改代码
 make
-make run EXAMPLE=my_demo
+make run              # 自动选中刚修改的 my_demo.cpp
+make run EXAMPLE=my_demo   # 或显式指定
 ```
 
 一个最小窗口程序：
@@ -341,7 +347,7 @@ program.set_uniform("u_resolution", 800.0f, 600.0f);
 | 目标 | 说明 |
 | --- | --- |
 | `make` / `make all` | 构建所有示例与测试 |
-| `make run [EXAMPLE=...] [ARGS="..."]` | 运行示例 |
+| `make run [EXAMPLE=...] [ARGS="..."]` | 构建并运行最近修改的示例（或 `EXAMPLE=...`） |
 | `make test [TESTOPTS="..."]` | 构建并运行所有测试 |
 | `make screenshots` | 无头生成示例截图 |
 | `make list` | 列出示例与测试 |
@@ -358,7 +364,7 @@ program.set_uniform("u_resolution", 800.0f, 600.0f);
 | --- | --- | --- |
 | `CONFIG` | `debug` | `debug` / `release` / `asan` |
 | `BUILD_ROOT` | `build` | 产物根目录，实际路径为 `$(BUILD_ROOT)/$(CONFIG)` |
-| `EXAMPLE` | `triangle` | `make run` 使用的示例 |
+| `EXAMPLE` | 最近修改 | `make run` 使用的示例，默认取 `examples/*.cpp` 中最近修改的文件 |
 | `ARGS` | 空 | 传给示例的参数 |
 | `TESTOPTS` | 空 | 传给测试 runner 的参数 |
 | `WARNINGS_AS_ERRORS` | `0` | 设为 `1` 时加 `-Werror` |

@@ -1,7 +1,7 @@
 # gltest -- a small workspace for experimenting with C++ / OpenGL 3.3.
 #
 #   make                  build examples and tests (debug)
-#   make run              run the default example (triangle)
+#   make run              build + run the most recently modified example
 #   make run EXAMPLE=plasma ARGS="--headless --screenshot plasma.png"
 #   make test             run all tests
 #   make screenshots      render example PNGs without a window
@@ -18,7 +18,10 @@ CONFIG ?= debug
 BUILD_ROOT ?= build
 BUILD := $(BUILD_ROOT)/$(CONFIG)
 
-EXAMPLE ?= triangle
+# `make run` picks the example source with the newest modification time.
+LATEST_EXAMPLE := $(patsubst examples/%.cpp,%,$(firstword $(shell ls -t examples/*.cpp 2>/dev/null)))
+EXAMPLE ?= $(LATEST_EXAMPLE)
+RUN_BIN := $(if $(EXAMPLE),$(BUILD)/bin/$(EXAMPLE),)
 ARGS ?=
 TESTOPTS ?=
 WARNINGS_AS_ERRORS ?= 0
@@ -108,7 +111,9 @@ $(GLAD_OBJ): third_party/glad/src/gl.c
 
 # --- convenience targets ----------------------------------------------------
 
-run: $(BUILD)/bin/$(EXAMPLE)
+run: $(RUN_BIN)
+	@if [ -z "$(EXAMPLE)" ]; then echo "error: no examples found in examples/" >&2; exit 1; fi
+	@printf '==> running %s\n' '$(EXAMPLE)'
 	@$(BUILD)/bin/$(EXAMPLE) $(ARGS)
 
 test: $(TEST_BIN)
@@ -128,6 +133,8 @@ info:
 	@printf 'config:   %s\n' '$(CONFIG)'
 	@printf 'build:    %s\n' '$(BUILD)'
 	@printf 'examples: %s\n' '$(EXAMPLE_NAMES)'
+	@printf 'newest:   %s\n' '$(if $(LATEST_EXAMPLE),$(LATEST_EXAMPLE),none)'
+	@printf 'run:      %s\n' '$(if $(EXAMPLE),$(EXAMPLE),none)'
 	@printf 'tests:    %s\n' '$(TEST_NAMES)'
 	@printf 'compiler: %s\n' '$(CXX)'
 	@$(CXX) --version | head -n 1
@@ -155,7 +162,7 @@ help:
 	@printf 'gltest -- OpenGL 3.3 playground\n\n'
 	@printf 'Targets:\n'
 	@printf '  all                 build examples and tests (default)\n'
-	@printf '  run                 run EXAMPLE (default: triangle) with ARGS\n'
+	@printf '  run                 build + run the newest modified example (or EXAMPLE) with ARGS\n'
 	@printf '  test                build and run the tests with TESTOPTS\n'
 	@printf '  screenshots         render headless PNGs into $(BUILD)/screenshots\n'
 	@printf '  list                list examples and tests\n'
@@ -165,7 +172,7 @@ help:
 	@printf '  format              run clang-format over the sources\n\n'
 	@printf 'Variables:\n'
 	@printf '  CONFIG=debug|release|asan   build configuration (default: debug)\n'
-	@printf '  EXAMPLE=triangle|plasma     example used by "make run"\n'
+	@printf '  EXAMPLE=<name>              example for "make run" (default: newest modified)\n'
 	@printf '  ARGS="..."                  arguments passed by "make run"\n'
 	@printf '  TESTOPTS="..."              arguments passed by "make test"\n'
 	@printf '  WARNINGS_AS_ERRORS=1        add -Werror\n'

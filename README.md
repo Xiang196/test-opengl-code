@@ -23,7 +23,7 @@ It is a good fit for:
 ```bash
 make          # build examples and tests
 make test     # run all tests without a window
-make run      # open the rotating triangle window
+make run      # build + run the newest modified example
 make screenshots
 ```
 
@@ -38,6 +38,7 @@ make screenshots
 - A tiny but practical test framework: no external dependencies, automatic
   registration, per-test GL state reset, and detection of leaked GL errors.
 - Examples support `--headless --frames N --screenshot out.png` for automation.
+- `make run` builds and runs whichever example was modified most recently.
 - Shaders are recompiled when the files change; a failed build keeps the previous
   program and prints the compiler log.
 - `CONFIG=asan` builds with ASan/UBSan.
@@ -67,9 +68,13 @@ Requirements:
 ```bash
 make                  # build into build/debug
 make test             # 12 tests, no DISPLAY required
-make run              # run triangle in a window
-make run EXAMPLE=plasma
+make run              # build + run the newest modified example
+make run EXAMPLE=plasma   # pin a specific example
 ```
+
+`make run` picks the example whose `examples/*.cpp` file has the newest
+modification time, so after editing `examples/foo.cpp` you can just run
+`make run`. Set `EXAMPLE=<name>` to pin a specific example.
 
 Headless screenshots (no window system needed):
 
@@ -236,7 +241,8 @@ Create a new `.cpp` file in `examples/`; the Makefile discovers it and produces
 ```bash
 cp examples/triangle.cpp examples/my_demo.cpp   # then edit it
 make
-make run EXAMPLE=my_demo
+make run              # picks my_demo.cpp because it was just modified
+make run EXAMPLE=my_demo   # or pin it explicitly
 ```
 
 A minimal window program:
@@ -362,7 +368,7 @@ safe. All uniform setters are no-ops for uniforms that do not exist.
 | Target | Description |
 | --- | --- |
 | `make` / `make all` | Build all examples and tests |
-| `make run [EXAMPLE=...] [ARGS="..."]` | Run an example |
+| `make run [EXAMPLE=...] [ARGS="..."]` | Build and run the newest modified example (or `EXAMPLE=...`) |
 | `make test [TESTOPTS="..."]` | Build and run all tests |
 | `make screenshots` | Render example screenshots headlessly |
 | `make list` | List examples and tests |
@@ -379,7 +385,7 @@ Variables:
 | --- | --- | --- |
 | `CONFIG` | `debug` | `debug` / `release` / `asan` |
 | `BUILD_ROOT` | `build` | Output root; actual path is `$(BUILD_ROOT)/$(CONFIG)` |
-| `EXAMPLE` | `triangle` | Example used by `make run` |
+| `EXAMPLE` | newest modified | Example used by `make run`; defaults to the most recently modified `examples/*.cpp` |
 | `ARGS` | empty | Arguments passed to the example |
 | `TESTOPTS` | empty | Arguments passed to the test runner |
 | `WARNINGS_AS_ERRORS` | `0` | Set to `1` to add `-Werror` |
